@@ -1,0 +1,32 @@
+# Ignore build generated files
+build/
+dist/
+dist.zip
+
+# Ignore waf lock file
+.lock-waf*
+.npmrc
+
+# Ignore installed node modules
+node_modules/
+
+# Ignore package-lock.json
+package-lock.json
+
+# Ignore tools & screenshots
+tools/
+*screenshots/
+
+*Zone.Identifier
+
+*.zip
+
+
+.lock-waf_linux2_build
+package-lock.json
+build/
+node_modules/
+.ycm_extra_conf.py
+makefile.ycm
+
+
