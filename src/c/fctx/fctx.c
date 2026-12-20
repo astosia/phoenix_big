@@ -176,17 +176,39 @@ void edge_init(Edge* e, FPoint* top, FPoint* bottom) {
     }
 }
 
+// phoenix: the full-screen 1-bit buffer is about 3.4KB (aplite, diorite, flint). If that won't fit
+// with FCTX_BW_HEAP_RESERVE to spare, half the rows are tried, then a quarter, down to
+// FCTX_MIN_BAND_ROWS, and fills are drawn band by band (as the anti-aliased buffer). If even that
+// won't fit, nothing is drawn (fctx_band_count is 0) rather than crashing.
+#define FCTX_BW_HEAP_RESERVE 1024
+#ifndef FCTX_MIN_BAND_ROWS
+#define FCTX_MIN_BAND_ROWS 8
+#endif
 void fctx_init_context_bw(FContext* fctx, GContext* gctx) {
 
+    fctx->gctx = NULL;
+    fctx->flag_buffer = NULL;
+    fctx->band_y = 0;
+    fctx->band_h = 0;
     GBitmap* frameBuffer = graphics_capture_frame_buffer(gctx);
     if (frameBuffer) {
         fctx->flag_bounds = gbitmap_get_bounds(frameBuffer);
         graphics_release_frame_buffer(gctx, frameBuffer);
-
-        fctx->flag_buffer = gbitmap_create_blank(fctx->flag_bounds.size, GBitmapFormat1Bit);
-        CHECK(fctx->flag_buffer);
-        fctx->band_y = 0;
-        fctx->band_h = fctx->flag_bounds.size.h;
+        int16_t w = fctx->flag_bounds.size.w;
+        int16_t rows = fctx->flag_bounds.size.h;
+#ifdef FCTX_TEST_BAND_ROWS
+        rows = FCTX_TEST_BAND_ROWS;   // (a test: bands as if memory were short)
+#endif
+        size_t row_bytes = (size_t)((w + 31) / 32) * 4;
+        while (true) {
+            if (heap_bytes_free() >= row_bytes * rows + FCTX_BW_HEAP_RESERVE) {
+                fctx->flag_buffer = gbitmap_create_blank(GSize(w, rows), GBitmapFormat1Bit);
+            }
+            if (fctx->flag_buffer || rows / 2 < FCTX_MIN_BAND_ROWS) break;
+            rows /= 2;
+        }
+        if (!fctx->flag_buffer) return;
+        fctx->band_h = rows;
 
         fctx->gctx = gctx;
         fctx->subpixel_adjust = -FIXED_POINT_SCALE / 2;
@@ -211,18 +233,21 @@ void fctx_plot_edge_bw(FContext* fctx, FPoint* a, FPoint* b) {
     int16_t stride = gbitmap_get_bytes_per_row(fctx->flag_buffer);
     int16_t max_x = fctx->flag_bounds.size.w - 1;
     int16_t max_y = fctx->flag_bounds.size.h - 1;
+    int16_t band_top = fctx->band_y, band_end = fctx->band_y + fctx->band_h - 1;
+    if (band_end > max_y) band_end = max_y;
 
-    while (edge.height > 0 && edge.y < 0) {
+    while (edge.height > 0 && (edge.y < 0 || edge.y < band_top)) {
         edge_step(&edge);
     }
 
-    while (edge.height > 0 && edge.y <= max_y) {
+    while (edge.height > 0 && edge.y <= band_end) {
+        int16_t y = edge.y - band_top;
         if (edge.x < 0) {
-            uint8_t* p = data + edge.y * stride;
+            uint8_t* p = data + y * stride;
             uint8_t mask = 1;
             *p ^= mask;
         } else if (edge.x <= max_x) {
-            uint8_t* p = data + edge.y * stride + edge.x / 8;
+            uint8_t* p = data + y * stride + edge.x / 8;
             uint8_t mask = 1 << (edge.x % 8);
             *p ^= mask;
         }
@@ -233,7 +258,8 @@ void fctx_plot_edge_bw(FContext* fctx, FPoint* a, FPoint* b) {
 
 static inline void fctx_plot_point_bw(FContext* fctx, int16_t x, int16_t y) {
     int16_t max_y = fctx->flag_bounds.size.h - 1;
-    if (y >= 0 && y < max_y) {
+    if (y >= 0 && y < max_y && y >= fctx->band_y && y < fctx->band_y + fctx->band_h) {
+        y -= fctx->band_y;
         uint8_t* data = gbitmap_get_data(fctx->flag_buffer);
         int16_t stride = gbitmap_get_bytes_per_row(fctx->flag_buffer);
         int16_t max_x = fctx->flag_bounds.size.w - 1;
@@ -322,6 +348,8 @@ void fctx_end_fill_bw(FContext* fctx) {
     if (rowMax >= fctx->flag_bounds.size.h) rowMax = fctx->flag_bounds.size.h - 1;
     if (colMin < 0) colMin = 0;
     if (colMax >= fctx->flag_bounds.size.w) colMax = fctx->flag_bounds.size.w - 1;
+    if (rowMin < fctx->band_y) rowMin = fctx->band_y;
+    if (rowMax > fctx->band_y + fctx->band_h - 1) rowMax = fctx->band_y + fctx->band_h - 1;
 
     GBitmap* fb = graphics_capture_frame_buffer(fctx->gctx);
 
@@ -341,7 +369,7 @@ void fctx_end_fill_bw(FContext* fctx) {
         }
 #endif
         GBitmapDataRowInfo fbRowInfo = gbitmap_get_data_row_info(fb, row);
-        GBitmapDataRowInfo flagRowInfo = gbitmap_get_data_row_info(fctx->flag_buffer, row);
+        GBitmapDataRowInfo flagRowInfo = gbitmap_get_data_row_info(fctx->flag_buffer, row - fctx->band_y);
 #if defined(PBL_ROUND)
         int16_t spanMin = (fbRowInfo.min_x > colMin) ? fbRowInfo.min_x : colMin;
         int16_t spanMax = (fbRowInfo.max_x < colMax) ? fbRowInfo.max_x : colMax;
