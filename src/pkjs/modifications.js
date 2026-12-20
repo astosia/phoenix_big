@@ -6,7 +6,7 @@
 module.exports = function(minified) {
     var config = this;
 
-    var THEMES = {"colour":[{"id":"cl","side":"000000","hourbg":"FFFFFF","minbg":"000000","hour":"000000","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"in","side":"FFFFFF","hourbg":"000000","minbg":"FFFFFF","hour":"FFFFFF","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"wh","side":"FFFFFF","hourbg":"FFFFFF","minbg":"FFFFFF","hour":"000000","min":"AA0000","steps":"000000","day":"000000","date":"000000","batt":"000000","temp":"000000","sun":"AA0000","moon":"AA0000","wicon":"AA0000"},{"id":"bk","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFFF","min":"FFAA00","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"bu","side":"0000AA","hourbg":"0000AA","minbg":"0000AA","hour":"FFFFFF","min":"FFFF55","steps":"FFFF55","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"pu","side":"AA00AA","hourbg":"AA00AA","minbg":"AA00AA","hour":"FFFFFF","min":"000000","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFF55","moon":"FFFF55","wicon":"FFFF55"},{"id":"gr","side":"000000","hourbg":"000000","minbg":"000000","hour":"55FF00","min":"FFFFAA","steps":"FFFFAA","day":"55FF00","date":"55FF00","batt":"55FF00","temp":"55FF00","sun":"FFFFAA","moon":"FFFFAA","wicon":"FFFFAA"},{"id":"rb","side":"AA0000","hourbg":"FFFFFF","minbg":"0000AA","hour":"000000","min":"FFFFFF","steps":"FFAAAA","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"cs","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFAA","min":"00AAFF","steps":"FF0000","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFAA","moon":"FFFF55","wicon":"FFFF55"},{"id":"nc","side":"0000AA","hourbg":"FFFFFF","minbg":"0000AA","hour":"000000","min":"FFFFFF","steps":"FF0000","day":"FFFFAA","date":"FFFFAA","batt":"FFFFAA","temp":"FFFFAA","sun":"FFFFAA","moon":"FFAA55","wicon":"FFAA55"},{"id":"or","side":"000000","hourbg":"FFAA00","minbg":"000000","hour":"000000","min":"FFAA00","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"nr","side":"000000","hourbg":"000000","minbg":"000000","hour":"FF0000","min":"FF0000","steps":"FF5555","day":"FF5555","date":"FF5555","batt":"FF5555","temp":"FF5555","sun":"AA0000","moon":"AA0000","wicon":"AA0000"}],"bw":[{"id":"cl","side":"000000","hourbg":"FFFFFF","minbg":"000000","hour":"000000","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"in","side":"FFFFFF","hourbg":"000000","minbg":"FFFFFF","hour":"FFFFFF","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"wh","side":"FFFFFF","hourbg":"FFFFFF","minbg":"FFFFFF","hour":"000000","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"bk","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFFF","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"gy","side":"000000","hourbg":"000000","minbg":"000000","hour":"AAAAAA","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"}]};
+    var THEMES = {"colour":[{"id":"cl","side":"000000","hourbg":"FFFFFF","minbg":"000000","hour":"000000","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"in","side":"FFFFFF","hourbg":"000000","minbg":"FFFFFF","hour":"FFFFFF","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","icons":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"wh","side":"FFFFFF","hourbg":"FFFFFF","minbg":"FFFFFF","hour":"000000","min":"AA0000","steps":"000000","day":"000000","date":"000000","batt":"000000","icons":"000000","temp":"000000","sun":"AA0000","moon":"AA0000","wicon":"AA0000"},{"id":"bk","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFFF","min":"FFAA00","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"bu","side":"0000AA","hourbg":"0000AA","minbg":"0000AA","hour":"FFFFFF","min":"FFFF55","steps":"FFFF55","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"pu","side":"AA00AA","hourbg":"AA00AA","minbg":"AA00AA","hour":"FFFFFF","min":"000000","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFF55","moon":"FFFF55","wicon":"FFFF55"},{"id":"gr","side":"000000","hourbg":"000000","minbg":"000000","hour":"55FF00","min":"FFFFAA","steps":"FFFFAA","day":"55FF00","date":"55FF00","batt":"55FF00","icons":"55FF00","temp":"55FF00","sun":"FFFFAA","moon":"FFFFAA","wicon":"FFFFAA"},{"id":"rb","side":"AA0000","hourbg":"FFFFFF","minbg":"0000AA","hour":"000000","min":"FFFFFF","steps":"FFAAAA","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"cs","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFAA","min":"00AAFF","steps":"FF0000","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFAA","moon":"FFFF55","wicon":"FFFF55"},{"id":"nc","side":"0000AA","hourbg":"FFFFFF","minbg":"0000AA","hour":"000000","min":"FFFFFF","steps":"FF0000","day":"FFFFAA","date":"FFFFAA","batt":"FFFFAA","icons":"FFFFAA","temp":"FFFFAA","sun":"FFFFAA","moon":"FFAA55","wicon":"FFAA55"},{"id":"or","side":"000000","hourbg":"FFAA00","minbg":"000000","hour":"000000","min":"FFAA00","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFAA00","moon":"FFAA00","wicon":"FFAA00"},{"id":"nr","side":"000000","hourbg":"000000","minbg":"000000","hour":"FF0000","min":"FF0000","steps":"FF5555","day":"FF5555","date":"FF5555","batt":"FF5555","icons":"FF5555","temp":"FF5555","sun":"AA0000","moon":"AA0000","wicon":"AA0000"}],"bw":[{"id":"cl","side":"000000","hourbg":"FFFFFF","minbg":"000000","hour":"000000","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"in","side":"FFFFFF","hourbg":"000000","minbg":"FFFFFF","hour":"FFFFFF","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","icons":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"wh","side":"FFFFFF","hourbg":"FFFFFF","minbg":"FFFFFF","hour":"000000","min":"000000","steps":"000000","day":"000000","date":"000000","batt":"000000","icons":"000000","temp":"000000","sun":"000000","moon":"000000","wicon":"000000"},{"id":"bk","side":"000000","hourbg":"000000","minbg":"000000","hour":"FFFFFF","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"},{"id":"gy","side":"000000","hourbg":"000000","minbg":"000000","hour":"AAAAAA","min":"FFFFFF","steps":"FFFFFF","day":"FFFFFF","date":"FFFFFF","batt":"FFFFFF","icons":"FFFFFF","temp":"FFFFFF","sun":"FFFFFF","moon":"FFFFFF","wicon":"FFFFFF"}]};
     // The watch's colours as they look on its screen (developer.rebble.io's sunlight table)
     var SUNLIGHT = {"000000":"000000","000055":"001E41","0000AA":"004387","0000FF":"0068CA","005500":"2B4A2C","005555":"27514F","0055AA":"16638D","0055FF":"007DCE","00AA00":"5E9860","00AA55":"5C9B72","00AAAA":"57A5A2","00AAFF":"4CB4DB","00FF00":"8EE391","00FF55":"8EE69E","00FFAA":"8AEBC0","00FFFF":"84F5F1","550000":"4A161B","550055":"482748","5500AA":"40488A","5500FF":"2F6BCC","555500":"564E36","555555":"545454","5555AA":"4F6790","5555FF":"4180D0","55AA00":"759A64","55AA55":"759D76","55AAAA":"71A6A4","55AAFF":"69B5DD","55FF00":"9EE594","55FF55":"9DE7A0","55FFAA":"9BECC2","55FFFF":"95F6F2","AA0000":"99353F","AA0055":"983E5A","AA00AA":"955694","AA00FF":"8F74D2","AA5500":"9D5B4D","AA5555":"9D6064","AA55AA":"9A7099","AA55FF":"9587D5","AAAA00":"AFA072","AAAA55":"AEA382","AAAAAA":"ABABAB","FFFFFF":"FFFFFF","AAAAFF":"A7BAE2","AAFF00":"C9E89D","AAFF55":"C9EAA7","AAFFAA":"C7F0C8","AAFFFF":"C3F9F7","FF0000":"E35462","FF0055":"E25874","FF00AA":"E16AA3","FF00FF":"DE83DC","FF5500":"E66E6B","FF5555":"E6727C","FF55AA":"E37FA7","FF55FF":"E194DF","FFAA00":"F1AA86","FFAA55":"F1AD93","FFAAAA":"EFB5B8","FFAAFF":"ECC3EB","FFFF00":"FFEEAB","FFFF55":"FFF1B5","FFFFAA":"FFF6D3"};
     // The time digits' outlines: resources/data/STEELFISH BIG (an fctx font), and a subset of the
@@ -22,7 +22,7 @@ module.exports = function(minified) {
     ];
     var COLOUR_KEYS = {
         side: "FrameColor1", hourbg: "SideColor2", minbg: "SideColor1", hour: "HourColor", min: "MinColor",
-        steps: "Text1Color", day: "Text3Color", date: "Text6Color", batt: "Text8Color", temp: "Text7Color",
+        steps: "Text1Color", day: "Text3Color", date: "Text6Color", batt: "Text8Color", temp: "Text7Color", icons: "Text9Color",
         sun: "Text2Color", moon: "Text4Color", wicon: "Text5Color"
     };
     var TAB_STORE = "phoenix-settings-tab";
@@ -35,6 +35,20 @@ module.exports = function(minified) {
 
     // ---- The watch ----
     var info = (config.meta && config.meta.activeWatchInfo) || {};
+    // The weekday in the chosen day language (as the watch's weekday.c); Automatic follows the watch
+    var DATE_LANGS = ["en", "es", "fr", "de", "it", "pt", "sv", "da", "no", "fi", "nl"];
+    var WDAY = [["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], ["DOM", "LUN", "MAR", "MIE", "JUE", "VIE", "SAB"],
+        ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"], ["SON", "MON", "DIE", "MIT", "DON", "FRE", "SAM"],
+        ["DOM", "LUN", "MAR", "MER", "GIO", "VEN", "SAB"], ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"],
+        ["SÖN", "MÅN", "TIS", "ONS", "TOR", "FRE", "LÖR"], ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"],
+        ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"], ["SU", "MA", "TI", "KE", "TO", "PE", "LA"],
+        ["ZO", "MA", "DI", "WO", "DO", "VR", "ZA"]];
+    var dayName = function(wd) {
+        var lang = val("DateLanguage", "auto");
+        if (lang === "auto") lang = String(info.language || navigator.language || "en").slice(0, 2).toLowerCase();
+        if (lang === "nb") lang = "no";
+        return WDAY[Math.max(0, DATE_LANGS.indexOf(lang))][wd];
+    };
     var PLATFORMS = ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"];
     var isBWPlatform = function(p) { return ["aplite", "diorite", "flint"].indexOf(p) >= 0; };
     // The settings on the page are the real watch's (its themes and pickers); the preview can show
@@ -444,7 +458,7 @@ module.exports = function(minified) {
         ctx.fill("evenodd");
 
         // day, date, battery (layer_update_proc)
-        text(ctx, night ? "TUE" : ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][now.getDay()], L.day, c.day);
+        text(ctx, dayName(night ? 2 : now.getDay()), L.day, c.day);
         text(ctx, night ? "22" : pad2(now.getDate()), L.date, c.date);
         text(ctx, "70%", L.batt, c.batt);
         // steps
@@ -790,8 +804,82 @@ module.exports = function(minified) {
         });
     };
 
+    // Scrolling past a slider mustn't move it. On Android, Chrome's slider jumps to wherever a finger
+    // lands on its track, before it can tell a scroll from a tap, so starting a scroll on a slider
+    // moved it. iPhones don't: WebKit only drags a slider from a touch that starts on its thumb, and
+    // a tap on the track only counts once it's a tap (on lift). So on Android the sliders do the same
+    // as there: Chrome's slider takes no touches itself (pointer-events: none), and its box handles
+    // them instead:
+    //  - a touch on the thumb drags it once it moves sideways (and scrolls the page if up or down)
+    //  - a tap on the track moves the slider there when the finger lifts
+    //  - anything else (a scroll starting on the track) only scrolls
+    // iPhones keep their own sliders as they are. (The same handling as Tangent's.)
+    var SLIDER_SLOP = 8;   // px a finger may move and still be a tap (Android's touch slop)
+    var sliderLikeIOS = function() {
+        if (!/Android/i.test(navigator.userAgent || '')) return;
+        if (typeof config.getAllItems !== 'function') return;
+        var style = document.createElement('style');
+        style.textContent = '.component-slider input[type=range] { pointer-events: none; }' +
+                            '.component-slider .input { touch-action: pan-y; }';
+        document.head.appendChild(style);
+        config.getAllItems().forEach(function(item) {
+            if (!item || !item.config || item.config.type !== 'slider') return;
+            var range = item.$manipulatorTarget && item.$manipulatorTarget[0];
+            var box = range && range.parentNode;
+            if (!box || !box.addEventListener) return;
+            var min = parseFloat(range.min) || 0, max = parseFloat(range.max), step = parseFloat(range.step) || 1;
+            if (!(max > min)) return;
+            // where the thumb's centre is, and the value at a finger's x (the thumb is as wide as the slider is tall)
+            var geometry = function() {
+                var r = range.getBoundingClientRect();
+                return { left: r.left + r.height / 2, span: Math.max(1, r.width - r.height), half: r.height / 2 };
+            };
+            var valueAt = function(x) {
+                var g = geometry();
+                var f = Math.max(0, Math.min(1, (x - g.left) / g.span));
+                var v = min + Math.round(f * (max - min) / step) * step;
+                return Math.max(min, Math.min(max, parseFloat(v.toFixed(6))));
+            };
+            var setTo = function(v) { if (item.get() !== v) item.set(v); };
+            var touch = null;
+            box.addEventListener('touchstart', function(e) {
+                var t = e.touches && e.touches.length === 1 ? e.touches[0] : null;
+                if (!t) { touch = null; return; }
+                var g = geometry();
+                var thumb = g.left + g.span * (item.get() - min) / (max - min);
+                touch = { x: t.clientX, y: t.clientY, offset: t.clientX - thumb,
+                          onThumb: Math.abs(t.clientX - thumb) <= g.half + SLIDER_SLOP, mode: null };
+            }, { passive: true });
+            box.addEventListener('touchmove', function(e) {
+                var t = e.touches && e.touches[0];
+                if (!touch || !t || touch.mode === 'scroll') return;
+                var dx = Math.abs(t.clientX - touch.x), dy = Math.abs(t.clientY - touch.y);
+                if (!touch.mode) {
+                    if (dx <= SLIDER_SLOP && dy <= SLIDER_SLOP) return;
+                    touch.mode = (touch.onThumb && dx >= dy) ? 'drag' : 'scroll';
+                }
+                if (touch.mode === 'drag') {
+                    if (e.cancelable) e.preventDefault();   // (the page stays put while dragging)
+                    setTo(valueAt(t.clientX - touch.offset));
+                }
+            }, { passive: false });
+            box.addEventListener('touchend', function(e) {
+                if (touch && !touch.mode) {   // a tap: the slider goes to where it was tapped
+                    setTo(valueAt(touch.onThumb ? touch.x - touch.offset : touch.x));
+                    if (e.cancelable) e.preventDefault();   // (no click after it)
+                }
+                touch = null;
+            });
+            box.addEventListener('touchcancel', function() { touch = null; });
+            // The slider sits in a <label>: a click on its box would otherwise focus the number box
+            // beside the slider's name (and bring up the keyboard)
+            box.addEventListener('click', function(e) { e.preventDefault(); });
+        });
+    };
+
     config.on(config.EVENTS.AFTER_BUILD, function() {
         addStyle();
+        try { sliderLikeIOS(); } catch (e) { console.log('sliders: ' + e); }
         initPreview();
         initLocationSearch();
 

@@ -79,6 +79,26 @@ module.exports = [
         "messageKey": "RemoveZero24h",
         "label": "Remove leading zero from 24h time",
         "defaultValue": false
+      },
+      {
+        "type": "select",
+        "messageKey": "DateLanguage",
+        "label": "Day language",
+        "defaultValue": "auto",
+        "options": [
+          { "label": "Automatic (match watch)", "value": "auto" },
+          { "label": "English", "value": "en" },
+          { "label": "Español", "value": "es" },
+          { "label": "Français", "value": "fr" },
+          { "label": "Deutsch", "value": "de" },
+          { "label": "Italiano", "value": "it" },
+          { "label": "Português", "value": "pt" },
+          { "label": "Svenska", "value": "sv" },
+          { "label": "Dansk", "value": "da" },
+          { "label": "Norsk", "value": "no" },
+          { "label": "Suomi", "value": "fi" },
+          { "label": "Nederlands", "value": "nl" }
+        ]
       }
     ]
   },
@@ -232,7 +252,7 @@ module.exports = [
             "value": "gr"
           },
           {
-            "label": "Red, White & Blue",
+            "label": "White & Blue (plus Red on round)",
             "value": "rb"
           },
           {
@@ -240,7 +260,7 @@ module.exports = [
             "value": "cs"
           },
           {
-            "label": "Navy & Cream",
+            "label": "Navy & White",
             "value": "nc"
           },
           {
@@ -341,7 +361,7 @@ module.exports = [
             "value": "gr"
           },
           {
-            "label": "Red, White & Blue",
+            "label": "White & Blue (plus Red on round)",
             "value": "rb"
           },
           {
@@ -349,7 +369,7 @@ module.exports = [
             "value": "cs"
           },
           {
-            "label": "Navy & Cream",
+            "label": "Navy & White",
             "value": "nc"
           },
           {
@@ -477,6 +497,13 @@ module.exports = [
       },
       {
         "type": "color",
+        "messageKey": "Text9Color",
+        "defaultValue": "0xFFFFFF",
+        "label": "Bluetooth & Quiet Time Icon Colour",
+        "allowGray": true
+      },
+      {
+        "type": "color",
         "messageKey": "Text2Color",
         "defaultValue": "0xFFFFAA",
         "label": "Sunset/Sunrise Colour",
@@ -558,7 +585,7 @@ module.exports = [
             "value": "gr"
           },
           {
-            "label": "Red, White & Blue",
+            "label": "White & Blue (plus Red on round)",
             "value": "rb"
           },
           {
@@ -566,7 +593,7 @@ module.exports = [
             "value": "cs"
           },
           {
-            "label": "Navy & Cream",
+            "label": "Navy & White",
             "value": "nc"
           },
           {
@@ -667,7 +694,7 @@ module.exports = [
             "value": "gr"
           },
           {
-            "label": "Red, White & Blue",
+            "label": "White & Blue (plus Red on round)",
             "value": "rb"
           },
           {
@@ -675,7 +702,7 @@ module.exports = [
             "value": "cs"
           },
           {
-            "label": "Navy & Cream",
+            "label": "Navy & White",
             "value": "nc"
           },
           {
@@ -803,6 +830,13 @@ module.exports = [
       },
       {
         "type": "color",
+        "messageKey": "Text9ColorN",
+        "defaultValue": "0xFF5555",
+        "label": "Bluetooth & Quiet Time Icon Colour",
+        "allowGray": true
+      },
+      {
+        "type": "color",
         "messageKey": "Text2ColorN",
         "defaultValue": "0xAA0000",
         "label": "Sunset/Sunrise Colour",
@@ -843,7 +877,7 @@ module.exports = [
   },
   {
     "type": "heading",
-    "defaultValue": "version v4.3",
+    "defaultValue": "version v5.2",
     "size": 6
   },
   {

@@ -201,6 +201,9 @@ static char* weather_conditions[] = {
 ClaySettings settings;
 // Initialize the default settings
 static void prv_default_settings(){
+  settings.IconColor = GColorClear;    // (the day colour until set)
+  settings.IconColorN = GColorClear;
+  settings.DateLang = 0;
   // The default themes (src/pkjs/themes.js): Cream & Sky by day and Night Red at night, or Black and White
 #ifdef PBL_COLOR
   settings.FrameColor1 = GColorFromHEX(0x000000);
@@ -653,18 +656,18 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   int h_width = fctx_string_width(&fctx, hourdraw, time_font);
   // the hour's height: how far its font units are stretched upwards
   #if defined(PBL_PLATFORM_EMERY)
-    int32_t h_to_y = -font_size_h * 3.6 * bounds.size.h / boundsobs.size.h;
+    int32_t h_to_y = -(font_size_h * 36 * bounds.size.h / (10 * boundsobs.size.h));   // x3.6, in whole numbers
   #elif defined(PBL_ROUND)
     int32_t h_to_y = -RS(font_size_h * 9 / 4) * qv_num / qv_den;
   #else
-    int32_t h_to_y = -font_size_h * 2.65 * bounds.size.h / boundsobs.size.h;
+    int32_t h_to_y = -(font_size_h * 265 * bounds.size.h / (100 * boundsobs.size.h));   // x2.65
   #endif
   if (single_hour) {
     // the same stretch across as upwards: the digit's own shape, at the hour's full height
     fctx_set_scale(&fctx, FPoint(font_size_h, font_size_h), FPoint(-h_to_y, h_to_y));
   } else {
   #if defined(PBL_PLATFORM_EMERY)
-    fctx_set_scale(&fctx, FPoint(h_width * 0.7, font_size_h), FPoint(200 * 16, h_to_y));
+    fctx_set_scale(&fctx, FPoint(h_width * 7 / 10, font_size_h), FPoint(200 * 16, h_to_y));
   #elif defined (PBL_ROUND)
     fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(RS(144) * 16, h_to_y));
 
@@ -683,8 +686,9 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
     #endif
     int32_t ink_min, ink_max, width;
     prv_ink_x_range(time_font, hourdraw, &ink_min, &ink_max, &width);
-    int64_t off = (int64_t)((ink_min + ink_max) / 2 - width / 2) * fctx.transform_scale_to.x / fctx.transform_scale_from.x;
-    hour_pos.x = band_mid - (int32_t)off;
+    // (in 32 bits: a few thousand font units times a scale of a few thousand)
+    int32_t off = ((ink_min + ink_max) / 2 - width / 2) * fctx.transform_scale_to.x / fctx.transform_scale_from.x;
+    hour_pos.x = band_mid - off;
   }
   fctx_set_offset(&fctx, hour_pos);
   prv_fill_string(&fctx, hourdraw, PBL_IF_ROUND_ELSE(FTextAnchorMiddle, FTextAnchorTop));
@@ -695,7 +699,7 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   fctx_set_fill_color(&fctx, ColorSelect(settings.MinColor, settings.MinColorN));
 
   #ifdef PBL_ROUND
-    int font_size_m = full.size.h * 0.55;
+    int font_size_m = full.size.h * 55 / 100;
   #elif defined(PBL_PLATFORM_EMERY)
     int font_size_m = 148;
   #else
@@ -774,9 +778,8 @@ static void layer_update_proc(Layer * layer, GContext * ctx){
 
   //Date
   // Local language
-  const char * sys_locale = i18n_get_system_locale();
   char datedraw[10];
-  fetchwday(s_weekday, sys_locale, datedraw);
+  fetchwday(s_weekday, settings.DateLang, datedraw);
   char datenow[10];
   snprintf(datenow, sizeof(datenow), "%s", datedraw);
 
@@ -914,10 +917,12 @@ else if (showWeather==1) //show current weather
   graphics_context_set_text_color(ctx2,ColorSelect(settings.Text5Color,settings.Text5ColorN));
   graphics_draw_text(ctx2, CondToDraw, FontIcon, IconNowRect, GTextOverflowModeFill, PBL_IF_ROUND_ELSE(GTextAlignmentCenter,GTextAlignmentCenter), NULL);
   #ifdef PBL_ROUND
+  if (settings.SunsetOn) {   // (round watches keep sunrise/sunset below the minutes, if it's switched on)
   graphics_context_set_text_color(ctx2, ColorSelect(settings.Text2Color, settings.Text2ColorN));
   graphics_draw_text(ctx2, SunsetIconToDraw, FontWeatherIcons, SunsetIconRect, GTextOverflowModeFill,PBL_IF_ROUND_ELSE(GTextAlignmentLeft,GTextAlignmentCenter), NULL);
   graphics_context_set_text_color(ctx2, ColorSelect(settings.Text2Color, settings.Text2ColorN));
   graphics_draw_text(ctx2, SunsetToDraw, FontDaySunsetSteps, SunsetRect, GTextOverflowModeFill, PBL_IF_ROUND_ELSE(GTextAlignmentCenter,GTextAlignmentCenter), NULL);
+  }
   #endif
  }
  else if (showWeather==2) //show forecast weather
@@ -927,13 +932,21 @@ else if (showWeather==1) //show current weather
    graphics_context_set_text_color(ctx2,ColorSelect(settings.Text5Color,settings.Text5ColorN));
    graphics_draw_text(ctx2, ForeToDraw, FontIcon, IconNowRect, GTextOverflowModeFill, PBL_IF_ROUND_ELSE(GTextAlignmentCenter,GTextAlignmentCenter), NULL);
    #ifdef PBL_ROUND
+   if (settings.SunsetOn) {
    graphics_context_set_text_color(ctx2, ColorSelect(settings.Text2Color, settings.Text2ColorN));
    graphics_draw_text(ctx2, SunsetIconToDraw, FontWeatherIcons, SunsetIconRect, GTextOverflowModeFill,PBL_IF_ROUND_ELSE(GTextAlignmentLeft,GTextAlignmentCenter), NULL);
    graphics_context_set_text_color(ctx2, ColorSelect(settings.Text2Color, settings.Text2ColorN));
    graphics_draw_text(ctx2, SunsetToDraw, FontDaySunsetSteps, SunsetRect, GTextOverflowModeFill, PBL_IF_ROUND_ELSE(GTextAlignmentCenter,GTextAlignmentCenter), NULL);
+   }
    #endif
   }
 }
+}
+
+// The Bluetooth and quiet time icons' colour: their own, or the day colour if it's never been set
+static GColor prv_icon_color(void) {
+  GColor own = ColorSelect(settings.IconColor, settings.IconColorN);
+  return gcolor_equal(own, GColorClear) ? ColorSelect(settings.Text3Color, settings.Text3ColorN) : own;
 }
 
 static void layer_update_proc_bt(Layer * layer3, GContext * ctx3){
@@ -950,7 +963,7 @@ static void layer_update_proc_bt(Layer * layer3, GContext * ctx3){
 #endif
 
 
- graphics_context_set_text_color(ctx3, ColorSelect(settings.Text3Color, settings.Text3ColorN));
+ graphics_context_set_text_color(ctx3, prv_icon_color());
  graphics_draw_text(ctx3, "z", FontIcon2, BTIconRect, GTextOverflowModeFill,GTextAlignmentCenter, NULL);
 
 }
@@ -968,7 +981,7 @@ static void layer_update_proc_qt(Layer * layer4, GContext * ctx4){
 
 #endif
 
- graphics_context_set_text_color(ctx4, ColorSelect(settings.Text3Color, settings.Text3ColorN));
+ graphics_context_set_text_color(ctx4, prv_icon_color());
  graphics_draw_text(ctx4, "\U0000E061", FontIcon2, QTIconRect, GTextOverflowModeFill,GTextAlignmentCenter, NULL);
 
 }
@@ -1110,6 +1123,18 @@ if (tx8_color_t){
 Tuple * ntx8_color_t = dict_find(iter, MESSAGE_KEY_Text8ColorN);
 if(ntx8_color_t){
   settings.Text8ColorN = GColorFromHEX(ntx8_color_t-> value -> int32);
+}
+Tuple * icon_color_t = dict_find(iter, MESSAGE_KEY_Text9Color);
+if (icon_color_t) {
+  settings.IconColor = GColorFromHEX(icon_color_t->value->int32);
+}
+Tuple * nicon_color_t = dict_find(iter, MESSAGE_KEY_Text9ColorN);
+if (nicon_color_t) {
+  settings.IconColorN = GColorFromHEX(nicon_color_t->value->int32);
+}
+Tuple * date_lang_t = dict_find(iter, MESSAGE_KEY_DateLanguage);
+if (date_lang_t) {
+  settings.DateLang = date_lang_index(date_lang_t->type == TUPLE_CSTRING ? date_lang_t->value->cstring : "");
 }
    //Control of data from http
   // Weather Cond

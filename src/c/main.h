@@ -67,6 +67,10 @@ typedef struct ClaySettings {
   //char windiconavestring[6];
   //char templowstring[10];
   char temphistring[10];
+  // (added in 5.0.0: kept last, so settings saved before keep their place)
+  GColor IconColor;    // Bluetooth and quiet time icons; GColorClear: the day colour, as before
+  GColor IconColorN;
+  uint8_t DateLang;    // weekday language: 0 the watch's own, 1 en, 2 es, 3 fr, 4 de, 5 it, 6 pt, 7 sv, 8 da, 9 no, 10 fi, 11 nl
  // bool Rotate;
  // bool RightLeft;
 } __attribute__((__packed__)) ClaySettings;

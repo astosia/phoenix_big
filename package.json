@@ -85,7 +85,10 @@
             "Text7Color",
             "Text7ColorN",
             "Text8Color",
-            "Text8ColorN"
+            "Text8ColorN",
+            "Text9Color",
+            "Text9ColorN",
+            "DateLanguage"
         ],
         "projectType": "native",
         "resources": {
@@ -238,5 +241,5 @@
             "watchface": true
         }
     },
-    "version": "5.1.0"
+    "version": "5.2.0"
 }

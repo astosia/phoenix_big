@@ -17,7 +17,7 @@ var isBW = function() { return ['aplite', 'diorite', 'flint'].indexOf(Pebble_pla
 // The watch's colour settings for each theme slot (night ones end in N)
 var COLOUR_KEYS = {
     side: 'FrameColor1', hourbg: 'SideColor2', minbg: 'SideColor1', hour: 'HourColor', min: 'MinColor',
-    steps: 'Text1Color', day: 'Text3Color', date: 'Text6Color', batt: 'Text8Color', temp: 'Text7Color',
+    steps: 'Text1Color', day: 'Text3Color', date: 'Text6Color', batt: 'Text8Color', temp: 'Text7Color', icons: 'Text9Color',
     sun: 'Text2Color', moon: 'Text4Color', wicon: 'Text5Color'
 };
 // Kept on the phone only, never sent to the watch
@@ -72,6 +72,21 @@ var settingsForThisWatch = function() {
     } else {
         // A watch's first time: "My previous custom colours" start as this watch's own
         delete settings.CustomColourMemory;
+    }
+    // The Bluetooth and quiet time icons used to share the day colour: custom colours saved before
+    // they had their own keep that look
+    [['Text3Color', 'Text9Color'], ['Text3ColorN', 'Text9ColorN']].forEach(function(pair) {
+        if (settings.hasOwnProperty(pair[0]) && !settings.hasOwnProperty(pair[1])) settings[pair[1]] = settings[pair[0]];
+    });
+    if (settings.CustomColourMemory) {
+        try {
+            var memory = JSON.parse(settings.CustomColourMemory) || {};
+            ['day', 'night'].forEach(function(when) {
+                var m = memory[when], n = when === 'night' ? 'N' : '';
+                if (m && m.hasOwnProperty('Text3Color' + n) && !m.hasOwnProperty('Text9Color' + n)) m['Text9Color' + n] = m['Text3Color' + n];
+            });
+            settings.CustomColourMemory = JSON.stringify(memory);
+        } catch (err) { /* left as it is */ }
     }
     var hasTheme = THEME_KEYS.some(function(k) { return settings.hasOwnProperty(k); });
     if (!hasTheme && settings.hasOwnProperty('HourColor')) {
