@@ -32,3 +32,13 @@ Emery (Pebble Time 2)
 <img width="200" height="228" alt="pebble_screenshot_2025-12-31_11-49-39" src="https://github.com/user-attachments/assets/5ce37b66-e209-447f-94ac-cc79bbfdf52b" />
 <img width="200" height="228" alt="pebble_screenshot_2025-12-31_11-51-13" src="https://github.com/user-attachments/assets/07a025a8-cca0-4176-9ef2-ca7b81c7420b" />
 <img width="200" height="228" alt="pebble_screenshot_2025-12-31_11-52-22" src="https://github.com/user-attachments/assets/dbed0e2d-03bd-41fa-b40c-ba13c34f6a87" />
+
+## Settings page
+
+The settings page has Time, Weather, Day and Night tabs under a live preview of the watchface. The preview starts at 60% of the watch's size (tap it, or the arrows beside it, for full size), moves to a column on the left on a phone in landscape, and can show another model with "Preview watch model".
+Day and Night each have a colour theme (or Custom colours), and each watch keeps its own settings
+on the phone; the weather account, location and temperature unit are shared.
+
+The themes are in `src/pkjs/themes.js`. The page's code, `src/pkjs/modifications.js`, is generated:
+after changing `tools/modifications.tpl.js` or the themes, run `python3 tools/build_settings_page.py`
+(needs fontTools: `pip install fonttools`).

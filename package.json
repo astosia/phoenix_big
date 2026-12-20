@@ -196,12 +196,22 @@
                         "openweathermap.org"
                     ]
                 },
-                "reason": "To get the weather and forecast shown on the watchface",
+                "reason": "To get the weather and forecast shown on the watchface, and to find places when you search for a location",
+                "required": false
+            },
+            {
+                "name": "Internet",
+                "parameters": {
+                    "domains": [
+                        "photon.komoot.io"
+                    ]
+                },
+                "reason": "To find places when you search for a weather location in settings",
                 "required": false
             },
             {
                 "name": "Location",
-                "reason": "To get the weather, sunrise and sunset where you are",
+                "reason": "To get the weather, sunrise and sunset where you are, when no location is set in settings",
                 "required": false
             },
             {
@@ -228,5 +238,5 @@
             "watchface": true
         }
     },
-    "version": "4.5.0"
+    "version": "5.0.0"
 }

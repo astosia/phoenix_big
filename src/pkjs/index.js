@@ -1,6 +1,150 @@
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config.js');
-var clay = new Clay(clayConfig);
+var customClay = require('./modifications.js');
+var THEMES = require('./themes.js');
+// The page and its events are handled here (below), so themes can be turned into colours and
+// settings kept per watch
+var clay = new Clay(clayConfig, customClay, { autoHandleEvents: false });
+
+// ---- Settings, themes and per-watch storage ----
+
+var Pebble_platform = (function() {
+    try { return ((Pebble.getActiveWatchInfo && Pebble.getActiveWatchInfo()) || {}).platform || 'basalt'; }
+    catch (err) { return 'basalt'; }
+});
+var isBW = function() { return ['aplite', 'diorite', 'flint'].indexOf(Pebble_platform()) >= 0; };
+
+// The watch's colour settings for each theme slot (night ones end in N)
+var COLOUR_KEYS = {
+    side: 'FrameColor1', hourbg: 'SideColor2', minbg: 'SideColor1', hour: 'HourColor', min: 'MinColor',
+    steps: 'Text1Color', day: 'Text3Color', date: 'Text6Color', batt: 'Text8Color', temp: 'Text7Color',
+    sun: 'Text2Color', moon: 'Text4Color', wicon: 'Text5Color'
+};
+// Kept on the phone only, never sent to the watch
+var PHONE_ONLY_KEYS = ['DayTheme', 'DayThemeBW', 'NightThemeSel', 'NightThemeSelBW', 'CustomColourMemory',
+                       'LocationQuery', 'Lat', 'Long', 'APIKEY_User', 'WeatherProv', 'PreviewPlatformOverride'];
+var THEME_KEYS = PHONE_ONLY_KEYS.slice(0, 4);
+// The same for every watch: the most recent value, whichever watch it was set on
+var SHARED_KEYS = ['APIKEY_User', 'WeatherProv', 'LocationQuery', 'Lat', 'Long', 'WeatherUnit'];
+var WATCH_SETTINGS_PREFIX = 'phoenix-watch-settings:';
+
+var findTheme = function(list, id) {
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+};
+
+var readStoredSettings = function() {
+    try { return JSON.parse(localStorage.getItem('clay-settings')) || {}; }
+    catch (err) { return {}; }
+};
+
+// This watch: the phone's per-watch token if it gives one, otherwise the model
+var watchId = function() {
+    try {
+        var token = Pebble.getWatchToken && Pebble.getWatchToken();
+        if (token) return 'watch:' + token;
+    } catch (err) {
+        console.log("No watch token: " + err);
+    }
+    var info = (Pebble.getActiveWatchInfo && Pebble.getActiveWatchInfo()) || {};
+    return 'model:' + (info.model || Pebble_platform());
+};
+
+var readWatchSettings = function() {
+    try {
+        var json = localStorage.getItem(WATCH_SETTINGS_PREFIX + watchId());
+        return json ? JSON.parse(json) : null;
+    } catch (err) {
+        return null;
+    }
+};
+
+// The settings for this watch: the last saved ones, with this watch's own values on top (shared
+// settings always come from the last save). Settings saved before themes existed keep their
+// colours: they open on Custom.
+var settingsForThisWatch = function() {
+    var settings = readStoredSettings();
+    var own = readWatchSettings();
+    if (own) {
+        Object.keys(own).forEach(function(name) {
+            if (SHARED_KEYS.indexOf(name) < 0) settings[name] = own[name];
+        });
+    } else {
+        // A watch's first time: "My previous custom colours" start as this watch's own
+        delete settings.CustomColourMemory;
+    }
+    var hasTheme = THEME_KEYS.some(function(k) { return settings.hasOwnProperty(k); });
+    if (!hasTheme && settings.hasOwnProperty('HourColor')) {
+        THEME_KEYS.forEach(function(k) { settings[k] = 'cu'; });
+    }
+    return settings;
+};
+
+// Remembers the settings just saved as this watch's own (minus the shared ones)
+var saveWatchSettings = function(all) {
+    var own = {};
+    Object.keys(all).forEach(function(name) {
+        if (SHARED_KEYS.indexOf(name) < 0) own[name] = all[name];
+    });
+    try {
+        localStorage.setItem(WATCH_SETTINGS_PREFIX + watchId(), JSON.stringify(own));
+    } catch (err) {
+        console.log("Error saving this watch's settings: " + err);
+    }
+};
+
+// The page only has the items for this watch, so settings for other kinds of watch (say the
+// colour themes, saved on a black and white watch) would be lost: put back anything not on it
+var keepSettingsNotOnPage = function(before, after) {
+    Object.keys(before).forEach(function(name) {
+        if (!after.hasOwnProperty(name)) after[name] = before[name];
+    });
+    return after;
+};
+
+// The colour settings a theme stands for (nothing for Custom: the pickers' own values are used)
+var themeColours = function(settings, night) {
+    var bw = isBW();
+    var id = settings[night ? (bw ? 'NightThemeSelBW' : 'NightThemeSel') : (bw ? 'DayThemeBW' : 'DayTheme')];
+    if (id === undefined) id = night ? (bw ? 'wh' : 'nr') : (bw ? 'bk' : 'cs');
+    var theme = findTheme(bw ? THEMES.bw : THEMES.colour, id);
+    if (!theme) return null;
+    var out = {};
+    Object.keys(COLOUR_KEYS).forEach(function(slot) {
+        out[COLOUR_KEYS[slot] + (night ? 'N' : '')] = parseInt(theme[slot], 16);
+    });
+    return out;
+};
+
+Pebble.addEventListener('showConfiguration', function() {
+    localStorage.setItem('clay-settings', JSON.stringify(settingsForThisWatch()));
+    Pebble.openURL(clay.generateUrl());
+});
+
+Pebble.addEventListener('webviewclosed', function(e) {
+    if (!e || !e.response) return;
+    var before = settingsForThisWatch();
+    var page = clay.getSettings(e.response, false);    // also stores them as 'clay-settings'
+    var stored = keepSettingsNotOnPage(before, readStoredSettings());
+    localStorage.setItem('clay-settings', JSON.stringify(stored));
+    saveWatchSettings(stored);
+
+    var out = {};
+    Object.keys(page).forEach(function(k) {
+        if (PHONE_ONLY_KEYS.indexOf(k) < 0) out[k] = page[k];
+    });
+    [false, true].forEach(function(night) {
+        var colours = themeColours(stored, night);
+        if (colours) Object.keys(colours).forEach(function(k) { out[k] = { value: colours[k] }; });
+    });
+    Pebble.sendAppMessage(Clay.prepareSettingsForAppMessage(out), function() {
+        console.log('Sent settings to the watch');
+        getinfo();
+    }, function(err) {
+        console.log('Failed to send settings: ' + JSON.stringify(err));
+        getinfo();
+    });
+});
 
 // --- SunCalc Library Functions (Essential for calculations) ---
 
@@ -279,7 +423,7 @@ function formatTime(date) {
  */
 
 function getAstroData(pos) {
-    var settings = JSON.parse(localStorage.getItem('clay-settings')) || {};
+    var settings = settingsForThisWatch();
     var lat, lon;
     var loc_source;
     if (settings.Lat && settings.Long) {
@@ -336,7 +480,7 @@ function getAstroData(pos) {
  * Fetches and processes weather data for a given provider.
  */
 function fetchWeatherData(pos) {
-    var settings = JSON.parse(localStorage.getItem('clay-settings')) || {};
+    var settings = settingsForThisWatch();
     
     var astroData = getAstroData(pos);
     if (!astroData) return;
@@ -486,7 +630,7 @@ function locationError(err) {
 }
 
 function getinfo() {
-    var settings = JSON.parse(localStorage.getItem('clay-settings')) || {};
+    var settings = settingsForThisWatch();
     var manualLat = settings.Lat;
     var manualLong = settings.Long;
 
@@ -521,8 +665,5 @@ Pebble.addEventListener('appmessage', function() {
     console.log("Requesting geoposition!");
     getinfo();
 });
-Pebble.addEventListener('webviewclosed', function() {
-    console.log("Updating config!");
-    getinfo();
-});
+
 

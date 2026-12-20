@@ -201,32 +201,62 @@ static char* weather_conditions[] = {
 ClaySettings settings;
 // Initialize the default settings
 static void prv_default_settings(){
-  settings.FrameColor1 = GColorBlack;
-  settings.SideColor1 = GColorBlack;
-  settings.SideColor2 = GColorWhite;
-  settings.Text1Color = GColorWhite;
-  settings.Text2Color = GColorWhite;
-  settings.Text3Color = GColorWhite;
-  settings.Text4Color = GColorWhite;
-  settings.Text5Color = GColorWhite;
-  settings.Text6Color = GColorWhite;
-  settings.Text7Color = GColorWhite;
-  settings.Text8Color = GColorWhite;
-  settings.HourColor = GColorBlack;
-  settings.MinColor = GColorWhite;
-  settings.HourColorN = GColorBlack;
-  settings.MinColorN = GColorBlack;
-  settings.FrameColor1N = GColorWhite;
-  settings.SideColor1N = GColorWhite;
-  settings.SideColor2N = GColorWhite;
-  settings.Text1ColorN = GColorBlack;
-  settings.Text2ColorN = GColorBlack;
-  settings.Text3ColorN = GColorBlack;
-  settings.Text4ColorN = GColorBlack;
-  settings.Text5ColorN = GColorBlack;
-  settings.Text6ColorN = GColorBlack;
-  settings.Text7ColorN = GColorBlack;
-  settings.Text8ColorN = GColorBlack;
+  // The default themes (src/pkjs/themes.js): Cream & Sky by day and Night Red at night, or Black and White
+#ifdef PBL_COLOR
+  settings.FrameColor1 = GColorFromHEX(0x000000);
+  settings.SideColor2 = GColorFromHEX(0x000000);
+  settings.SideColor1 = GColorFromHEX(0x000000);
+  settings.HourColor = GColorFromHEX(0xFFFFAA);
+  settings.MinColor = GColorFromHEX(0x00AAFF);
+  settings.Text1Color = GColorFromHEX(0xFF0000);
+  settings.Text3Color = GColorFromHEX(0xFFFFFF);
+  settings.Text6Color = GColorFromHEX(0xFFFFFF);
+  settings.Text8Color = GColorFromHEX(0xFFFFFF);
+  settings.Text7Color = GColorFromHEX(0xFFFFFF);
+  settings.Text2Color = GColorFromHEX(0xFFFFAA);
+  settings.Text4Color = GColorFromHEX(0xFFFF55);
+  settings.Text5Color = GColorFromHEX(0xFFFF55);
+  settings.FrameColor1N = GColorFromHEX(0x000000);
+  settings.SideColor2N = GColorFromHEX(0x000000);
+  settings.SideColor1N = GColorFromHEX(0x000000);
+  settings.HourColorN = GColorFromHEX(0xFF0000);
+  settings.MinColorN = GColorFromHEX(0xFF0000);
+  settings.Text1ColorN = GColorFromHEX(0xFF5555);
+  settings.Text3ColorN = GColorFromHEX(0xFF5555);
+  settings.Text6ColorN = GColorFromHEX(0xFF5555);
+  settings.Text8ColorN = GColorFromHEX(0xFF5555);
+  settings.Text7ColorN = GColorFromHEX(0xFF5555);
+  settings.Text2ColorN = GColorFromHEX(0xAA0000);
+  settings.Text4ColorN = GColorFromHEX(0xAA0000);
+  settings.Text5ColorN = GColorFromHEX(0xAA0000);
+#else
+  settings.FrameColor1 = GColorFromHEX(0x000000);
+  settings.SideColor2 = GColorFromHEX(0x000000);
+  settings.SideColor1 = GColorFromHEX(0x000000);
+  settings.HourColor = GColorFromHEX(0xFFFFFF);
+  settings.MinColor = GColorFromHEX(0xFFFFFF);
+  settings.Text1Color = GColorFromHEX(0xFFFFFF);
+  settings.Text3Color = GColorFromHEX(0xFFFFFF);
+  settings.Text6Color = GColorFromHEX(0xFFFFFF);
+  settings.Text8Color = GColorFromHEX(0xFFFFFF);
+  settings.Text7Color = GColorFromHEX(0xFFFFFF);
+  settings.Text2Color = GColorFromHEX(0xFFFFFF);
+  settings.Text4Color = GColorFromHEX(0xFFFFFF);
+  settings.Text5Color = GColorFromHEX(0xFFFFFF);
+  settings.FrameColor1N = GColorFromHEX(0xFFFFFF);
+  settings.SideColor2N = GColorFromHEX(0xFFFFFF);
+  settings.SideColor1N = GColorFromHEX(0xFFFFFF);
+  settings.HourColorN = GColorFromHEX(0x000000);
+  settings.MinColorN = GColorFromHEX(0x000000);
+  settings.Text1ColorN = GColorFromHEX(0x000000);
+  settings.Text3ColorN = GColorFromHEX(0x000000);
+  settings.Text6ColorN = GColorFromHEX(0x000000);
+  settings.Text8ColorN = GColorFromHEX(0x000000);
+  settings.Text7ColorN = GColorFromHEX(0x000000);
+  settings.Text2ColorN = GColorFromHEX(0x000000);
+  settings.Text4ColorN = GColorFromHEX(0x000000);
+  settings.Text5ColorN = GColorFromHEX(0x000000);
+#endif
   settings.UpSlider = 30;
   settings.NightTheme = false;
   settings.HealthOff = true;
@@ -392,6 +422,7 @@ static void bluetooth_vibe_icon (bool connected) {
 // Shows the quiet time icon while quiet time is on (checked each minute, as a hidden layer never draws)
 static void quiet_time_icon () {
   layer_set_hidden(s_canvas_qt_icon, !quiet_time_is_active());
+ // layer_set_hidden(s_canvas_qt_icon, quiet_time_is_active());
 }
 
 static void onreconnection(bool before, bool now){
@@ -494,6 +525,39 @@ static void prv_fill_string(FContext *fctx, const char *text, FTextAnchor anchor
   fctx_set_band(fctx, 0);
 }
 
+// How far a string's outlines reach left and right of its start, in font units (with each glyph's
+// advance), so it can be centred by the shapes drawn rather than by the font's spacing
+static void prv_ink_x_range(FFont *font, const char *text, int32_t *ink_min, int32_t *ink_max, int32_t *width) {
+  int32_t adv = 0, lo = INT32_MAX, hi = INT32_MIN;
+  for (const char *c = text; *c; c++) {
+    FGlyph *g = ffont_glyph_info(font, (uint8_t)*c);
+    if (!g) continue;
+    uint8_t *p = ffont_glyph_outline(font, g), *end = p + g->path_data_length;
+    while (p < end) {
+      FPathDrawCommand *cmd = (FPathDrawCommand *)p;
+      int n = 0, xs[3] = {-1, -1, -1};
+      switch (cmd->code) {
+        case 'M': case 'L': case 'T': n = 2; xs[0] = 0; break;
+        case 'H': n = 1; xs[0] = 0; break;
+        case 'V': n = 1; break;
+        case 'C': n = 6; xs[0] = 0; xs[1] = 2; xs[2] = 4; break;
+        case 'S': case 'Q': n = 4; xs[0] = 0; xs[1] = 2; break;
+        default: n = 0; break;   // 'Z'
+      }
+      for (int k = 0; k < 3; k++) {
+        if (xs[k] < 0) continue;
+        int32_t x = adv + cmd->params[xs[k]];
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+      }
+      p += sizeof(cmd->code) + n * sizeof(fixed16_t);
+    }
+    adv += g->horiz_adv_x;
+  }
+  if (lo > hi) { lo = 0; hi = adv; }
+  *ink_min = lo; *ink_max = hi; *width = adv;
+}
+
 void update_time_area_layer(Layer *l, GContext* ctx) {
   // 1. Get bounds
   
@@ -549,6 +613,12 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
     strftime(hourdraw, sizeof(hourdraw),"%l",time_now);
   }
   
+  // %k and %l pad a single digit with a space, which the digits font doesn't have
+  if (hourdraw[0] == ' ') memmove(hourdraw, hourdraw + 1, strlen(hourdraw));
+  // A single digit keeps the font's own proportions, like the minutes (stretched to fill the space
+  // of two digits, it came out too wide)
+  bool single_hour = strlen(hourdraw) == 1;
+
   // Format Minutes
   strftime(mindraw, sizeof(mindraw), "%M", time_now);
 
@@ -581,35 +651,41 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   #endif
 
   int h_width = fctx_string_width(&fctx, hourdraw, time_font);
+  // the hour's height: how far its font units are stretched upwards
   #if defined(PBL_PLATFORM_EMERY)
-    fctx_set_scale(&fctx, FPoint(h_width * 0.7, font_size_h), 
-                           FPoint(200 * 16, -font_size_h * 3.6 * bounds.size.h / boundsobs.size.h));
-  #elif defined (PBL_ROUND)
-    //int h_ref_width = 144;
-
-    //fctx_set_scale(&fctx, FPoint(h_width, font_size_h), 
-    //                      FPoint(h_ref_width * 16, -font_size_h * 2.25));
-
-    //fctx_set_scale(&fctx,FPoint(h_width,font_size_h),FPoint(144*16,-font_size_h*2.25));
-
-    int hour_len = strlen(hourdraw);
-
-    if (hour_len == 1) {
-      // DYNAMIC SCALE FOR SINGLE DIGIT: 
-      // We increase the width relative to height (e.g., 1.5x wider)
-      // and adjust the reference width (100*16) to keep it centered properly
-      fctx_set_scale(&fctx, FPoint(h_width * 0.75, font_size_h), FPoint(RS(144) * 16, -RS(font_size_h * 9 / 4) * qv_num / qv_den));
-    } else {
-      // STANDARD SCALE FOR DOUBLE DIGITS (10, 11, 12 or 00-24)
-      fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(RS(144) * 16, -RS(font_size_h * 9 / 4) * qv_num / qv_den));
-    }
- 
+    int32_t h_to_y = -font_size_h * 3.6 * bounds.size.h / boundsobs.size.h;
+  #elif defined(PBL_ROUND)
+    int32_t h_to_y = -RS(font_size_h * 9 / 4) * qv_num / qv_den;
   #else
-    int h_ref_width = 144;
-    fctx_set_scale(&fctx, FPoint (h_width, font_size_h), 
-                          FPoint(h_ref_width * 16, -font_size_h * 2.65 * bounds.size.h / boundsobs.size.h));
+    int32_t h_to_y = -font_size_h * 2.65 * bounds.size.h / boundsobs.size.h;
   #endif
+  if (single_hour) {
+    // the same stretch across as upwards: the digit's own shape, at the hour's full height
+    fctx_set_scale(&fctx, FPoint(font_size_h, font_size_h), FPoint(-h_to_y, h_to_y));
+  } else {
+  #if defined(PBL_PLATFORM_EMERY)
+    fctx_set_scale(&fctx, FPoint(h_width * 0.7, font_size_h), FPoint(200 * 16, h_to_y));
+  #elif defined (PBL_ROUND)
+    fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(RS(144) * 16, h_to_y));
 
+  #else
+    fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(144 * 16, h_to_y));
+  #endif
+  }
+
+  // Centre the digits' shapes in the hour band: its middle, less how far the shapes' middle is from
+  // the middle of the string's spacing (which is what centring the text lines up)
+  {
+    #if defined(PBL_ROUND)
+      int32_t band_mid = INT_TO_FIXED(RS(38) + RS(100)) / 2;
+    #else
+      int32_t band_mid = INT_TO_FIXED(bounds.size.w / 2) / 2;
+    #endif
+    int32_t ink_min, ink_max, width;
+    prv_ink_x_range(time_font, hourdraw, &ink_min, &ink_max, &width);
+    int64_t off = (int64_t)((ink_min + ink_max) / 2 - width / 2) * fctx.transform_scale_to.x / fctx.transform_scale_from.x;
+    hour_pos.x = band_mid - (int32_t)off;
+  }
   fctx_set_offset(&fctx, hour_pos);
   prv_fill_string(&fctx, hourdraw, PBL_IF_ROUND_ELSE(FTextAnchorMiddle, FTextAnchorTop));
 
