@@ -1,4 +1,3 @@
-//var Clay = require('pebble-clay');
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config.js');
 var clay = new Clay(clayConfig);
@@ -491,6 +490,10 @@ function getinfo() {
     var manualLat = settings.Lat;
     var manualLong = settings.Long;
 
+    if (!settings.WeatherOn && !settings.ForecastWeatherOn && !settings.SunsetOn) {
+      return; // nothing shown needs a location or weather
+    }
+
     if (manualLat && manualLong) {
       //getAstroData(null); // Use manual location for Sun/Moon
       fetchWeatherData(null); // Use manual location for weather
@@ -501,7 +504,9 @@ function getinfo() {
                 fetchWeatherData(pos);
             },
             locationError,
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
+            // Network position, reused for up to 15 minutes: plenty for weather and sunrise/sunset,
+            // and far easier on the phone's battery than a fresh GPS fix each time
+            { enableHighAccuracy: false, timeout: 30000, maximumAge: 15 * 60 * 1000 }
         );
     }
 }

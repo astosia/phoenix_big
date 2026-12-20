@@ -1,11 +1,10 @@
 {
     "author": "astosia",
     "dependencies": {
-        "@rebble/clay": "^1.0.6",
-        "pebble-fctx": "^1.6.3",
-        "pebble-fctx-compiler": "^1.2.2"
+        "@rebble/clay": "^1.1.0",
+        "pebble-fctx-compiler": "^1.2.2",
+        "pebble-utf8": "^1.0.4"
     },
-    "keywords": [],
     "name": "phoenix-big",
     "pebble": {
         "capabilities": [
@@ -94,21 +93,31 @@
                 {
                     "file": "fonts/dripicons-v2.ttf",
                     "name": "FONT_DRIPICONS_16",
-                    "characterRegex": "[z]",
+                    "characterRegex": "[z\ue061]",
                     "targetPlatforms": [
                         "aplite",
                         "basalt",
                         "chalk",
-                        "diorite"
+                        "diorite",
+                        "flint"
                     ],
                     "type": "font"
                 },
                 {
                     "file": "fonts/dripicons-v2.ttf",
                     "name": "FONT_DRIPICONS_18",
-                    "characterRegex": "[z]",
+                    "characterRegex": "[z\ue061]",
                     "targetPlatforms": [
                         "emery"
+                    ],
+                    "type": "font"
+                },
+                {
+                    "file": "fonts/dripicons-v2.ttf",
+                    "name": "FONT_DRIPICONS_22",
+                    "characterRegex": "[z\ue061]",
+                    "targetPlatforms": [
+                        "gabbro"
                     ],
                     "type": "font"
                 },
@@ -126,7 +135,16 @@
                     "targetPlatforms": [
                         "aplite",
                         "basalt",
-                        "diorite"
+                        "diorite",
+                        "flint"
+                    ],
+                    "type": "font"
+                },
+                {
+                    "file": "fonts/weathericons-regular-webfont.ttf",
+                    "name": "FONT_WEATHERICONS_18",
+                    "targetPlatforms": [
+                        "gabbro"
                     ],
                     "type": "font"
                 },
@@ -137,7 +155,8 @@
                         "aplite",
                         "basalt",
                         "chalk",
-                        "diorite"
+                        "diorite",
+                        "flint"
                     ],
                     "type": "font"
                 },
@@ -153,7 +172,8 @@
                     "file": "fonts/weathericons-regular-webfont.ttf",
                     "name": "FONT_WEATHERICONS_28",
                     "targetPlatforms": [
-                        "emery"
+                        "emery",
+                        "gabbro"
                     ],
                     "type": "font"
                 },
@@ -166,17 +186,47 @@
             ]
         },
         "sdkVersion": "3",
+        "manifestVersion": 2,
+        "usesPermissions": [
+            {
+                "name": "Internet",
+                "parameters": {
+                    "domains": [
+                        "open-meteo.com",
+                        "openweathermap.org"
+                    ]
+                },
+                "reason": "To get the weather and forecast shown on the watchface",
+                "required": false
+            },
+            {
+                "name": "Location",
+                "reason": "To get the weather, sunrise and sunset where you are",
+                "required": false
+            },
+            {
+                "name": "Health",
+                "reason": "To show your step count",
+                "required": false
+            }
+        ],
         "targetPlatforms": [
             "aplite",
             "basalt",
             "chalk",
             "diorite",
-            "emery"
+            "emery",
+            "flint",
+            "gabbro"
         ],
-        "uuid": "35f12dab-4433-42ab-89c4-dda6d10ef636",
+        "uuid": "efea31aa-82b2-456a-b2b7-8c1de9e2ca5f",
+        "keywords": [
+            "efea31aa-82b2-456a-b2b7-8c1de9e2ca5f test",
+            "35f12dab-4433-42ab-89c4-dda6d10ef636 prod"
+        ],
         "watchapp": {
             "watchface": true
         }
     },
-    "version": "4.2.0"
+    "version": "4.5.0"
 }

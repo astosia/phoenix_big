@@ -1,10 +1,19 @@
 #include <pebble.h>
 #include "main.h"
+
+// Gabbro (260x260) uses chalk's (180x180) round layout scaled up by 260/180 = 13/9
+#ifdef PBL_PLATFORM_GABBRO
+  #define RS(v) (((v) * 13) / 9)
+  #define DATE_NUM_GAP 5   // the bigger date number sits a little lower, clear of the day name
+#else
+  #define RS(v) (v)
+  #define DATE_NUM_GAP 0
+#endif
 #include "weekday.h"
 //#include "effect_layer.h"
-#include <pebble-fctx/fctx.h>
-#include <pebble-fctx/fpath.h>
-#include <pebble-fctx/ffont.h>
+#include "fctx/fctx.h"
+#include "fctx/fpath.h"
+#include "fctx/ffont.h"
 
 #define ROUND_VERTICAL_PADDING 15
 #define ROTATION_SETTING_DEFAULT 0
@@ -247,10 +256,15 @@ static GColor ColorSelect(GColor ColorDay, GColor ColorNight){
     return ColorDay;
   }
 }
+// Minutes until a request with no reply yet is sent once more (-1: none due)
+static int s_retry_countdown = -1;
+#define WEATHER_RETRY_MINUTES 5
+
 // Callback for js request
 void request_watchjs(){
   //Starting loop at 0
   s_loop = 0;
+  s_retry_countdown = WEATHER_RETRY_MINUTES;
   // Begin dictionary
   DictionaryIterator * iter;
   app_message_outbox_begin( & iter);
@@ -328,7 +342,6 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction) {
 
   // Check cooldown
   if (s_last_tap_time != 0 && (now - s_last_tap_time < TAP_COOLDOWN_MS)) {
-    APP_LOG(APP_LOG_LEVEL_DEBUG, "Tap ignored");
     return;
   }
   
@@ -351,7 +364,6 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction) {
   }
 
   layer_mark_dirty(s_canvas);
-  APP_LOG(APP_LOG_LEVEL_DEBUG, "Valid Tap! showWeather: %d", (int)showWeather);
 }
 
 ///BT Connection
@@ -360,7 +372,13 @@ static void bluetooth_callback(bool connected){
 
 }
 
+static void onreconnection(bool before, bool now);
+
 static void bluetooth_vibe_icon (bool connected) {
+
+  // Weather is refreshed when the phone comes back
+  onreconnection(BTOn, connected);
+  bluetooth_callback(connected);
 
   layer_set_hidden(s_canvas_bt_icon, connected);
 //  layer_set_hidden(s_canvas_sunset_icon, !connected);
@@ -371,12 +389,9 @@ static void bluetooth_vibe_icon (bool connected) {
   }
 }
 
+// Shows the quiet time icon while quiet time is on (checked each minute, as a hidden layer never draws)
 static void quiet_time_icon () {
-  if(!quiet_time_is_active()) {
-  layer_set_hidden(s_canvas_qt_icon,true);
-  }
-
-
+  layer_set_hidden(s_canvas_qt_icon, !quiet_time_is_active());
 }
 
 static void onreconnection(bool before, bool now){
@@ -404,6 +419,7 @@ static void get_step_count() {
 }
 
 static void display_step_count() {
+  if (settings.HealthOff) return;
   int thousands = s_step_count / 1000;
   int hundreds = (s_step_count % 1000)/100;
   int hundreds2 = (s_step_count % 1000);
@@ -422,17 +438,19 @@ text_layer_set_text_color(s_step_layer, ColorSelect(settings.Text1Color, setting
     snprintf(s_current_steps_buffer, sizeof(s_current_steps_buffer),
       "%d"/* %s"*/, hundreds2/*, s_emoji*/);
   }
+  // (the text layer keeps a pointer to the buffer, so it redraws with the face)
   text_layer_set_text(s_step_layer, s_current_steps_buffer);
  
 }
 
 
 
+// Health events can come many times a minute while walking, and each redraw costs the whole face,
+// so the count is only stored here and shown with the next minute's redraw
 static void health_handler(HealthEventType event, void *context) {
   
    if(event != HealthEventSleepUpdate) {
      get_step_count();
-     display_step_count();
    }
 }
 
@@ -443,17 +461,17 @@ void layer_update_proc_background (Layer * back_layer, GContext * ctx){
   GRect bounds = layer_get_bounds(back_layer);
   GRect MediumBand =
     PBL_IF_ROUND_ELSE(
-     GRect(0, 0, 38, bounds.size.h),
+     GRect(0, 0, RS(38), bounds.size.h),
      GRect(0, 0, 0, 0));
 
  GRect SideBand1 =
     PBL_IF_ROUND_ELSE(
-     GRect(100, 0, 80, bounds.size.h ),
+     GRect(RS(100), 0, bounds.size.w - RS(100), bounds.size.h ),
       GRect(bounds.size.w/2, 0, bounds.size.w/2, bounds.size.h));
 
  GRect SideBand2 =
     PBL_IF_ROUND_ELSE(
-     GRect(38, 0, 100-38, bounds.size.h ),
+     GRect(RS(38), 0, RS(100)-RS(38), bounds.size.h ),
       GRect(0, 0, bounds.size.w/2, bounds.size.h));
 
       graphics_context_set_fill_color(ctx, ColorSelect(settings.FrameColor1, settings.FrameColor1N));
@@ -464,6 +482,18 @@ void layer_update_proc_background (Layer * back_layer, GContext * ctx){
       graphics_fill_rect(ctx, SideBand2,0,GCornersAll);
 }
 
+// Draws one string as a fill, once per band of the anti-aliasing buffer (one band unless memory is short)
+static void prv_fill_string(FContext *fctx, const char *text, FTextAnchor anchor) {
+  int16_t bands = fctx_band_count(fctx);
+  for (int16_t b = 0; b < bands; b++) {
+    fctx_set_band(fctx, b);
+    fctx_begin_fill(fctx);
+    fctx_draw_string(fctx, text, time_font, GTextAlignmentCenter, anchor);
+    fctx_end_fill(fctx);
+  }
+  fctx_set_band(fctx, 0);
+}
+
 void update_time_area_layer(Layer *l, GContext* ctx) {
   // 1. Get bounds
   
@@ -471,6 +501,21 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
     //Round: offset slightly to look better in the circle
   GRect bounds = layer_get_unobstructed_bounds(l);
   GRect hour_bounds = GRect(0, 0, bounds.size.w / 3 * 2, bounds.size.h);
+  // Quick View (gabbro; chalk has none): the digits' tops move up to QV_TOP, where the hour band's
+  // left edge meets the edge of the screen. The hour then runs down to just above Quick View, and the
+  // minutes keep their size. Measured from the drawn digits: the hour's top is HOUR_TOP above its
+  // anchor and it is HOUR_H tall; the minutes' top is MIN_TOP above theirs.
+  #define QV_TOP RS(17)
+  #define QV_GAP RS(3)
+  #define HOUR_TOP RS(65)
+  #define HOUR_H RS(133)
+  // the minutes' top and bottom, from their anchor, as fractions of their em height
+  #define MIN_ABOVE(em) ((em) * 2 / 5)
+  #define MIN_BELOW(em) ((em) * 3 / 7)
+  GRect full = layer_get_bounds(l);
+  bool qv = bounds.size.h < full.size.h;
+  // the hour's height as a fraction (1 without Quick View)
+  int32_t qv_num = qv ? bounds.size.h - QV_GAP - QV_TOP : 1, qv_den = qv ? HOUR_H : 1;
 #else
   GRect bounds = layer_get_unobstructed_bounds(l);
   GRect boundsobs = layer_get_bounds(l);
@@ -481,6 +526,7 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   // 2. Initialize FCTX (Only once for both hour and minute)
   FContext fctx;
   fctx_init_context(&fctx, ctx);
+  if (!fctx.gctx) return;   // no memory for it this time
   fctx_set_color_bias(&fctx, 0);
   #if defined(PBL_COLOR)
     fctx_enable_aa(true);
@@ -509,10 +555,10 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   // ==========================================
   // DRAW HOURS
   // ==========================================
-  fctx_begin_fill(&fctx);
   fctx_set_fill_color(&fctx, ColorSelect(settings.HourColor, settings.HourColorN));
   
   #ifdef PBL_ROUND
+    // (the round layout's hour size comes from the stretch below, which is what gabbro scales)
     int font_size_h = 168;
   #else
     int font_size_h = boundsobs.size.h;
@@ -525,15 +571,20 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
     hour_pos.x = INT_TO_FIXED((bounds.size.w / 4) + 1);
     hour_pos.y = INT_TO_FIXED(1);
   #else
-    hour_pos.x = INT_TO_FIXED(PBL_IF_ROUND_ELSE(hour_bounds.size.w / 2 + 8, bounds.size.w / 4 + 1));
-    hour_pos.y = INT_TO_FIXED(PBL_IF_ROUND_ELSE(hour_bounds.size.h / 2 + 1, 1));
+    hour_pos.x = INT_TO_FIXED(PBL_IF_ROUND_ELSE(hour_bounds.size.w / 2 + RS(8), bounds.size.w / 4 + 1));
+  #ifdef PBL_ROUND
+    hour_pos.y = qv ? INT_TO_FIXED(QV_TOP) + INT_TO_FIXED(HOUR_TOP) * qv_num / qv_den
+                    : INT_TO_FIXED(full.size.h / 2 + 1);
+  #else
+    hour_pos.y = INT_TO_FIXED(1);
+  #endif
   #endif
 
   int h_width = fctx_string_width(&fctx, hourdraw, time_font);
   #if defined(PBL_PLATFORM_EMERY)
     fctx_set_scale(&fctx, FPoint(h_width * 0.7, font_size_h), 
                            FPoint(200 * 16, -font_size_h * 3.6 * bounds.size.h / boundsobs.size.h));
-  #elif defined (PBL_PLATFORM_CHALK)
+  #elif defined (PBL_ROUND)
     //int h_ref_width = 144;
 
     //fctx_set_scale(&fctx, FPoint(h_width, font_size_h), 
@@ -547,10 +598,10 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
       // DYNAMIC SCALE FOR SINGLE DIGIT: 
       // We increase the width relative to height (e.g., 1.5x wider)
       // and adjust the reference width (100*16) to keep it centered properly
-      fctx_set_scale(&fctx, FPoint(h_width * 0.75, font_size_h), FPoint(144 * 16, -font_size_h * 2.25));
+      fctx_set_scale(&fctx, FPoint(h_width * 0.75, font_size_h), FPoint(RS(144) * 16, -RS(font_size_h * 9 / 4) * qv_num / qv_den));
     } else {
       // STANDARD SCALE FOR DOUBLE DIGITS (10, 11, 12 or 00-24)
-      fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(144 * 16, -font_size_h * 2.25));
+      fctx_set_scale(&fctx, FPoint(h_width, font_size_h), FPoint(RS(144) * 16, -RS(font_size_h * 9 / 4) * qv_num / qv_den));
     }
  
   #else
@@ -560,17 +611,15 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
   #endif
 
   fctx_set_offset(&fctx, hour_pos);
-  fctx_draw_string(&fctx, hourdraw, time_font, GTextAlignmentCenter, PBL_IF_ROUND_ELSE(FTextAnchorMiddle, FTextAnchorTop));
-  fctx_end_fill(&fctx);
+  prv_fill_string(&fctx, hourdraw, PBL_IF_ROUND_ELSE(FTextAnchorMiddle, FTextAnchorTop));
 
   // ==========================================
   // DRAW MINUTES
   // ==========================================
-  fctx_begin_fill(&fctx);
   fctx_set_fill_color(&fctx, ColorSelect(settings.MinColor, settings.MinColorN));
 
   #ifdef PBL_ROUND
-    int font_size_m = bounds.size.h * 0.55;
+    int font_size_m = full.size.h * 0.55;
   #elif defined(PBL_PLATFORM_EMERY)
     int font_size_m = 148;
   #else
@@ -589,13 +638,32 @@ void update_time_area_layer(Layer *l, GContext* ctx) {
     min_pos.x = INT_TO_FIXED(150);
     min_pos.y = INT_TO_FIXED(boundsobs.size.h / 4 + 10);
   #else
-    min_pos.x = INT_TO_FIXED(PBL_IF_ROUND_ELSE(135, 108));
-    min_pos.y = INT_TO_FIXED(PBL_IF_ROUND_ELSE(bounds.size.h / 2, boundsobs.size.h / 4 + 6));
+    min_pos.x = INT_TO_FIXED(PBL_IF_ROUND_ELSE(RS(135), 108));
+  #ifdef PBL_ROUND
+    if (qv) {
+      // Level with the bottom of the hour, and smaller if the screen's edge would clip the top-right
+      // corner of the last digit (stopping at half size)
+      int32_t bottom = bounds.size.h - QV_GAP;
+      int32_t cx = full.size.w / 2, cy = full.size.h / 2, r = full.size.w / 2 - RS(2);
+      int full_size_m = font_size_m;
+      while (font_size_m > full_size_m / 2) {
+        int32_t right = RS(135) + fctx_string_width(&fctx, mindraw, time_font) / 32;
+        int32_t top = bottom - MIN_BELOW(font_size_m) - MIN_ABOVE(font_size_m);
+        if ((right - cx) * (right - cx) + (top - cy) * (top - cy) <= r * r) break;
+        font_size_m -= 2;
+        fctx_set_text_em_height(&fctx, time_font, font_size_m);
+      }
+      min_pos.y = INT_TO_FIXED(bottom - MIN_BELOW(font_size_m));
+    } else {
+      min_pos.y = INT_TO_FIXED(full.size.h / 2);
+    }
+  #else
+    min_pos.y = INT_TO_FIXED(boundsobs.size.h / 4 + 6);
+  #endif
   #endif
 
   fctx_set_offset(&fctx, min_pos);
-  fctx_draw_string(&fctx, mindraw, time_font, GTextAlignmentCenter, FTextAnchorMiddle);
-  fctx_end_fill(&fctx);
+  prv_fill_string(&fctx, mindraw, FTextAnchorMiddle);
 
   // 4. Deinit (Frees memory only once)
   fctx_deinit_context(&fctx);
@@ -613,17 +681,17 @@ static void layer_update_proc(Layer * layer, GContext * ctx){
  GRect DateRect =
   
    (PBL_IF_ROUND_ELSE(
-      GRect(22-22+6, 26+40+2, 32, 40),
+      GRect(RS(6), RS(68), RS(32), RS(40)),
       GRect(0+108-19-18, 0+94, 38, 16)));
 
   GRect DateRect2 =
     (PBL_IF_ROUND_ELSE(
-      GRect(22-22+6, 16+22+40+2, 32, 40),
+      GRect(RS(6), RS(80) + DATE_NUM_GAP, RS(32), RS(40)),
       GRect(0+108-19-18, 16+90, 38, 40)));
 
   GRect BatteryRect =
    (PBL_IF_ROUND_ELSE(
-      GRect(100,136+12,50,20),
+      GRect(RS(100),RS(148),RS(50),RS(20)),
       GRect(0+108-19-18,150, 38, 20)));
 
 #endif
@@ -672,32 +740,32 @@ static void layer_update_proc_sunset(Layer * layer2, GContext * ctx2){
 
    GRect SunsetIconRect =
     (PBL_IF_ROUND_ELSE(
-      GRect(102,136,75,20),
+      GRect(RS(102),RS(136),RS(75),RS(20)),
       GRect(0+108-19+18,16+96+22-1,38,20)));
 
   GRect MoonRect =
          (PBL_IF_ROUND_ELSE(
-           GRect(28-20,139-100+8,28,20),
+           GRect(RS(8),RS(47),RS(28),RS(20)),
            GRect(0+108-19+18,16+93, 38, 40)));
 
    GRect SunsetRect =
      (PBL_IF_ROUND_ELSE(
-      GRect(100,130,75,20),
+      GRect(RS(100),RS(130),RS(75),RS(20)),
        GRect(0+108+18-28, 146, 54,20)));
 
    GRect TempRect =  //temperature number
         (PBL_IF_ROUND_ELSE(
-               GRect(8,106,32,40),
+               GRect(RS(8),RS(106),RS(32),RS(40)),
            GRect(0+108+18-28, 146, 54,20)));
 
            GRect ForeRect =  //temperature number
                 (PBL_IF_ROUND_ELSE(
-                   GRect(8,106+2,32,40),
+                   GRect(RS(8),RS(108),RS(32),RS(40)),
                    GRect(0+108+18-28, 146, 54,20)));
 
     GRect IconNowRect = //weather condition icon
          (PBL_IF_ROUND_ELSE(
-           GRect(28-20,139-100+6,28,20),
+           GRect(RS(8),RS(45),RS(28),RS(20)),
            GRect(0+108-19+18,16+93+10, 38, 40)));
 #endif
 
@@ -800,13 +868,11 @@ static void layer_update_proc_bt(Layer * layer3, GContext * ctx3){
 #else
   GRect BTIconRect =
     (PBL_IF_ROUND_ELSE(
-      GRect(100,16,72,20),
+      GRect(RS(100),RS(16),RS(72),RS(20)),
       GRect(126-18,100-2,18,20)));
 
 #endif
 
- onreconnection(BTOn, connection_service_peek_pebble_app_connection());
- bluetooth_callback(connection_service_peek_pebble_app_connection());
 
  graphics_context_set_text_color(ctx3, ColorSelect(settings.Text3Color, settings.Text3ColorN));
  graphics_draw_text(ctx3, "z", FontIcon2, BTIconRect, GTextOverflowModeFill,GTextAlignmentCenter, NULL);
@@ -821,13 +887,10 @@ static void layer_update_proc_qt(Layer * layer4, GContext * ctx4){
 #else
   GRect QTIconRect =
     (PBL_IF_ROUND_ELSE(
-      GRect(8,126,32,20),
+      GRect(RS(8),RS(126),RS(32),RS(20)),
       GRect(126,100-2,18,20)));
 
 #endif
-
-
- quiet_time_icon();
 
  graphics_context_set_text_color(ctx4, ColorSelect(settings.Text3Color, settings.Text3ColorN));
  graphics_draw_text(ctx4, "\U0000E061", FontIcon2, QTIconRect, GTextOverflowModeFill,GTextAlignmentCenter, NULL);
@@ -838,20 +901,26 @@ static void layer_update_proc_qt(Layer * layer4, GContext * ctx4){
 /////////////////////////////////////////
 ////Init: Handle Settings and Weather////
 /////////////////////////////////////////
+// What's in persistent storage, so unchanged settings aren't written to flash again
+static ClaySettings s_saved_settings;
 // Read settings from persistent storage
 static void prv_load_settings(){
   // Load the default settings
   prv_default_settings();
   // Read settings from persistent storage, if they exist
   persist_read_data(SETTINGS_KEY, & settings, sizeof(settings));
+  s_saved_settings = settings;
 }
 // Save the settings to persistent storage
 static void prv_save_settings(){
+  if (memcmp(&settings, &s_saved_settings, sizeof(settings)) == 0) return;
   persist_write_data(SETTINGS_KEY, & settings, sizeof(settings));
+  s_saved_settings = settings;
 }
 // Handle the response from AppMessage
 static void prv_inbox_received_handler(DictionaryIterator * iter, void * context){
   s_loop = s_loop + 1;
+  s_retry_countdown = -1;   // the phone answered
   bool weather_options_changed = false;
   if (s_loop == 1){
   
@@ -1194,7 +1263,7 @@ static void window_load(Window * window){
     
   #else
   s_step_layer = text_layer_create (PBL_IF_ROUND_ELSE(
-    GRect(100, 28, 72, 20),
+    GRect(RS(100), RS(28), RS(72), RS(20)),
     GRect(0+108-27-18, 132, 54, 20)));
     text_layer_set_background_color(s_step_layer, GColorClear);
     text_layer_set_font(s_step_layer,
@@ -1247,19 +1316,10 @@ void main_window_update(int hours, int minutes, int weekday, int day){
 static void tick_handler(struct tm * time_now, TimeUnits changed){
 
   main_window_update(time_now -> tm_hour, time_now -> tm_min, time_now -> tm_wday, time_now -> tm_mday);
-  
-  APP_LOG(APP_LOG_LEVEL_DEBUG, "Tick at %d", time_now -> tm_min);
 
-  if (s_minutes % 10 == 0) {
-    APP_LOG(APP_LOG_LEVEL_DEBUG, "10-minute health update trigger.");
-
-    // 1. Fetch the latest count from the Health Service
-    get_step_count();
-    // 2. Refresh the display layer
-    display_step_count();
-
-    
-  }
+  // Steps and quiet time are brought up to date with this redraw
+  display_step_count();
+  quiet_time_icon();
 
   s_loop = 0;
   if (s_countdown == 0 && (settings.WeatherOn || settings.ForecastWeatherOn)) {
@@ -1270,7 +1330,6 @@ static void tick_handler(struct tm * time_now, TimeUnits changed){
   } else{
     s_countdown = s_countdown - 1;
   }
-  APP_LOG(APP_LOG_LEVEL_DEBUG, "Countdown to update %d", s_countdown);
   // Evaluate if is day or night
   int nowthehouris = s_hours * 100 + s_minutes;
   if (HourSunrise <= nowthehouris && nowthehouris <= HourSunset){
@@ -1296,15 +1355,23 @@ static void tick_handler(struct tm * time_now, TimeUnits changed){
     layer_mark_dirty(time_area_layer);
 
   }
-  // Get weather update every requested minutes and extra request 5 minutes earlier
-  if (s_countdown == 0 || s_countdown == 5){
-      APP_LOG(APP_LOG_LEVEL_DEBUG, "Update weather at %d", time_now -> tm_min);
+  // Get weather update every requested minutes, and ask once more a few minutes later if the
+  // phone didn't answer
+  if (s_countdown == 0){
       request_watchjs();
+  } else if (s_retry_countdown > 0 && --s_retry_countdown == 0){
+      s_retry_countdown = -1;
+      if (connection_service_peek_pebble_app_connection()) {
+        DictionaryIterator * iter;
+        if (app_message_outbox_begin(&iter) == APP_MSG_OK) {
+          dict_write_uint8(iter, 0, 0);
+          app_message_outbox_send();
+        }
+      }
   }
   //If GPS was off request weather every 15 minutes
   if (!GPSOn){
           if (s_countdown % 15 == 0){
-          APP_LOG(APP_LOG_LEVEL_DEBUG, "Attempt to request GPS on %d", time_now -> tm_min);
           request_watchjs();
         }
 
@@ -1341,6 +1408,17 @@ static void init(){
   FontIcon = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_WEATHERICONS_28));
   FontIcon2 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_DRIPICONS_18));
   
+#elif defined(PBL_PLATFORM_GABBRO)
+
+  // chalk's fonts, one size up, and emery's date number
+  FontDaySunsetSteps = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  FontDateNumber = fonts_get_system_font(FONT_KEY_BITHAM_34_MEDIUM_NUMBERS);   // as emery
+  FontBattery= fonts_get_system_font(FONT_KEY_GOTHIC_18);
+  FontFore = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+  FontWeatherIcons = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_WEATHERICONS_18));
+  FontIcon = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_WEATHERICONS_28));
+  FontIcon2 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_DRIPICONS_22));
+
 #else
 
   FontDaySunsetSteps = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
@@ -1360,12 +1438,13 @@ static void init(){
   if (!settings.HealthOff && step_data_is_available())  {
     health_service_events_subscribe(health_handler,NULL);
     health_handler(HealthEventSignificantUpdate, NULL);
-    APP_LOG(APP_LOG_LEVEL_DEBUG, "health is on, and steps data is subscribed");
+    display_step_count();
   }
   connection_service_subscribe((ConnectionHandlers){
     .pebble_app_connection_handler = bluetooth_vibe_icon
   });
   bluetooth_vibe_icon(connection_service_peek_pebble_app_connection());
+  quiet_time_icon();
   accel_tap_service_subscribe(accel_tap_handler);
 }
  
